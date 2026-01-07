@@ -4,7 +4,7 @@ from fastapi import Request, HTTPException
 from app.core.logger import logger
 
 # requests allowed
-REQUEST_LIMIT = 2
+REQUEST_LIMIT = 10
 TIME_WINDOW = 60  # seconds
 
 # in-memory store
