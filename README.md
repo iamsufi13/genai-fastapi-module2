@@ -2,21 +2,26 @@
 
 A **production-style Generative AI backend** built using **FastAPI**, designed for learning, portfolio, and resume use.
 
-This project integrates **text generation**, **image-to-text (captioning)**, **rate limiting**, **logging**, **retry mechanisms**, **health checks**, **token tracking**, and **basic safety filtering** with a clean, scalable backend architecture.
+This project acts as **Module-1 (AI Service)** in a microservice architecture, where:
+
+- **Python / FastAPI** handles AI, RAG, Vector DB, image-to-text
+- **Java Spring Boot (Module-2)** will orchestrate business logic and authentication
 
 ---
 
 ## ✨ Features
 
-- 🤖 **Text Generation** using Hugging Face Router (chat models)
-- 🖼️ **Image → Text (Image Captioning)** using local open-source BLIP model
+- 🤖 **Text Generation** (Hugging Face Router)
+- 💬 **Support Chat Generation** (specialized prompt handling)
+- 🧠 **Vector Database (FAISS)** for semantic search
+- 🔎 **RAG (Retrieval Augmented Generation)**
+- 🖼️ **Image → Text (Captioning)** using local BLIP model
 - 🚦 **IP-based Rate Limiting**
-- 🔁 **Retry with Exponential Backoff** for external API calls
-- 🛡️ **Risky Prompt Detection** (basic safety guard)
+- 🔁 **Retry with Exponential Backoff**
+- 🛡️ **Risky Prompt Detection**
 - 📊 **Token Usage Tracking**
 - 🧾 **File + Console Logging**
 - 🩺 **Health Check Endpoint**
-- ⚙️ **Environment-based Configuration**
 
 ---
 
@@ -26,31 +31,32 @@ This project integrates **text generation**, **image-to-text (captioning)**, **r
 - FastAPI
 - Uvicorn
 - Hugging Face Router API
+- FAISS (Vector DB)
+- Sentence Transformers
 - Transformers (BLIP Image Captioning)
 - PyTorch
 - Pillow
-- Pydantic
-- Logging
 
 ---
 
 ## 📁 Project Structure
 
 ```
-genai-fastapi-app/
+Module-1/
 │
 ├── app/
-│   ├── main.py
-│   ├── api.py
+│   ├── main.py            # FastAPI entry point
+│   ├── api.py             # API routes
 │   │
 │   ├── core/
-│   │   ├── settings.py
-│   │   ├── logger.py
+│   │   ├── settings.py    # Environment config
+│   │   ├── logger.py      # Logging setup
 │   │   └── rate_limiter.py
 │   │
 │   ├── services/
-│   │   ├── hf_client.py
-│   │   └── image_to_text_local.py
+│   │   ├── hf_client.py           # Text + Support chat + RAG logic
+│   │   ├── vector_store.py        # FAISS vector DB
+│   │   └── image_to_text_local.py # BLIP image captioning
 │   │
 │   ├── logs/
 │   │   └── app.log
@@ -65,13 +71,13 @@ genai-fastapi-app/
 
 ---
 
-## ⚙️ Setup Instructions
+## ⚙️ How to Run the Application (Step-by-Step)
 
 ### 1️⃣ Clone the Repository
 
 ```bash
-git clone <your-repository-url>
-cd genai-fastapi-app
+git clone <your-repo-url>
+cd Module-1
 ```
 
 ---
@@ -86,7 +92,7 @@ python -m venv venv
 
 ### 3️⃣ Activate Virtual Environment
 
-**Windows**
+**Windows (PowerShell)**
 
 ```bash
 venv\Scripts\activate
@@ -96,6 +102,12 @@ venv\Scripts\activate
 
 ```bash
 source venv/bin/activate
+```
+
+You should see:
+
+```
+(venv)
 ```
 
 ---
@@ -108,9 +120,9 @@ pip install -r requirements.txt
 
 ---
 
-## 🔑 Environment Variables
+### 5️⃣ Environment Variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the root:
 
 ```env
 HF_API_KEY=hf_your_token_here
@@ -120,13 +132,27 @@ MAX_TOKENS=100000
 
 ---
 
-## ▶️ Run the Application
+### 6️⃣ Start the Application
+
+⚠️ **Do NOT run `python main.py`**
+
+Correct command:
 
 ```bash
 uvicorn app.main:app --reload
 ```
 
-Open Swagger UI:
+If successful, you will see:
+
+```
+Uvicorn running on http://127.0.0.1:8000
+```
+
+---
+
+## 🌐 Access API Documentation
+
+Open in browser:
 
 ```
 http://127.0.0.1:8000/docs
@@ -136,7 +162,7 @@ http://127.0.0.1:8000/docs
 
 ## 📡 API Endpoints
 
-### 🔹 Generate Text
+### 🔹 Generate Text (RAG Enabled)
 
 **POST** `/generate`
 
@@ -148,16 +174,46 @@ http://127.0.0.1:8000/docs
 
 ---
 
-### 🔹 Image to Text (Captioning)
+### 🔹 Generate Support Chat
 
-**POST** `/image-to-text`  
-Upload a JPG or PNG image.
+**POST** `/generate-customer-support`
 
 ```json
 {
-  "description": "a person standing on a beach holding a surfboard"
+  "prompt": "How can I reset my password?"
 }
 ```
+
+---
+
+### 🔹 Add Text to Vector DB
+
+**POST** `/vector/add`
+
+```json
+{
+  "text": "FastAPI is a modern Python framework"
+}
+```
+
+---
+
+### 🔹 Search Vector DB
+
+**POST** `/vector/search`
+
+```json
+{
+  "query": "What is FastAPI?"
+}
+```
+
+---
+
+### 🔹 Image to Text (Local)
+
+**POST** `/image-to-text`
+Upload image file (PNG/JPG)
 
 ---
 
@@ -165,50 +221,37 @@ Upload a JPG or PNG image.
 
 **GET** `/tokens`
 
-```json
-{
-  "used_tokens": 1200,
-  "remaining_tokens": 98800
-}
-```
-
 ---
 
 ### 🔹 Health Check
 
 **GET** `/health`
 
-```json
 {
-  "status": "ok",
-  "service": "GenAI FastAPI Backend",
-  "timestamp": "2025-12-20T10:45:32.123Z"
+"status": "ok",
+"timestamp": "2026-01-07T08:30:00Z"
 }
-```
 
 ---
 
-## 🛡️ Safety & Rate Limiting
+## 🧠 Vector DB + RAG Flow
 
-- Basic keyword-based **risky prompt filtering**
-- IP-based **rate limiting** to prevent abuse
-- Graceful failure handling for external services
+1. User sends prompt
+2. Vector DB searched for semantic context
+3. Context injected into prompt
+4. LLM generates response
+5. New Q&A stored back into vector DB
 
----
-
-## 🖼️ Image-to-Text Note
-
-Image captioning is implemented **locally using the BLIP model**  
-due to current limitations in free Hugging Face Router vision support.
-
-This ensures:
-
-- ✅ 100% reliability
-- ✅ No API rate limits
-- ✅ Fully free usage
+This enables **self-learning behavior**.
 
 ---
 
-## 📜 License
+## 🔗 Integration with Module-2 (Java)
 
-This project is intended for **educational and portfolio purposes**.
+This service is designed to be consumed by **Spring Boot** via REST:
+
+- Java calls `/generate`
+- Java calls `/generate-customer-support`
+- Java does NOT handle AI logic
+
+---
